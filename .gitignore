@@ -1,0 +1,9 @@
+node_modules
+.output
+.wxt
+.env*
+*.log
+stats.html
+web-ext.config.ts
+.DS_Store
+spikes/out

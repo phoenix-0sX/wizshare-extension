@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version comes from "packageManager" in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Build (Chromium, MV3)
+        run: pnpm build
+      - name: Build (Firefox, MV3)
+        run: pnpm build:firefox
+      - name: Verify manifests
+        run: node tools/verify-manifest.mjs
+      - name: Zip Firefox (extension + sources)
+        run: pnpm zip:firefox
+      - name: Sources zip rebuilds to the same extension
+        run: tools/check-sources-reproducible.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firefox-zips
+          path: .output/*.zip
+          if-no-files-found: error

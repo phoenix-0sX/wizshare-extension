@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>WizShare test page: selection fixtures</title>
+  </head>
+  <body>
+    <h1>WizShare selection fixtures</h1>
+    <p id="plain">
+      The quick brown fox jumps over the lazy dog. A simple paragraph for baseline selection.
+    </p>
+    <p id="unicode">
+      Unicode: “smart quotes”, café, 日本語のテキスト, emoji 👩🏽‍💻🎉, symbols &amp; &lt;tag&gt; #hash
+      100% done.
+    </p>
+    <p id="rtl" dir="rtl">مرحبا بالعالم — هذا نص من اليمين إلى اليسار.</p>
+    <ul id="multi">
+      <li>First item</li>
+      <li>Second item</li>
+      <li>Third item</li>
+    </ul>
+    <input id="input-text" type="text" value="Text input value to select" />
+    <input id="input-email" type="email" value="person@example.com" />
+    <textarea id="textarea" rows="3">
+Textarea line one
+Textarea line two</textarea>
+    <div id="editable" contenteditable="true">Editable region with <b>bold</b> text.</div>
+    <div id="shadow-host"></div>
+    <iframe
+      id="same-origin-iframe"
+      src="iframe.html"
+      title="same-origin"
+      width="400"
+      height="80"
+    ></iframe>
+    <iframe id="cross-origin-iframe" title="cross-origin" width="400" height="80"></iframe>
+    <p id="long"></p>
+    <script>
+      const root = document.getElementById('shadow-host').attachShadow({ mode: 'open' });
+      root.innerHTML = '<p id="shadow-p">Text inside an open shadow root.</p>';
+      document.getElementById('long').textContent = 'Long paragraph sentence. '.repeat(4000); // ~100k chars
+      const q = new URLSearchParams(location.search).get('xo');
+      if (q) document.getElementById('cross-origin-iframe').src = q;
+    </script>
+  </body>
+</html>
