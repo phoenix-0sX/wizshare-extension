@@ -134,7 +134,7 @@ popup shows.
   - `UNSAFE_VAR_ASSIGNMENT` (x2) in `chunks/popup-*.js`: `innerHTML` assignments inside react-dom itself
     (`dangerouslySetInnerHTML` handling and a `<script>` creation trick). WizShare source has no `innerHTML` use and
     ESLint forbids `dangerouslySetInnerHTML`. Expected for React; harmless.
-- **Not done / still unverified:** AMO validation upload and ID acceptance (deferred until publishing); Firefox 129 to 148 and Firefox for Android (no way to test them); itemised per-fixture F3 results; `pnpm dev` / `pnpm dev:firefox` (in progress).
+- **Not done / still unverified:** AMO validation upload and ID acceptance (deferred until publishing); Firefox 129 to 148 and Firefox for Android (no way to test them); itemised per-fixture F3 results.
 
 ## Chromium results (reported by Lanja, 26 Nov 2026; Chromium 159.0.8154.6)
 
@@ -185,4 +185,4 @@ popup shows.
   "Decisions from the spikes"). Rich formatting would be a later format recipe.
 - Correction: Firefox also shows a scrollbar for very long selections (the earlier "cut off" report was a
   misunderstanding).
-- GitHub Actions re-run is in progress.
+- GitHub Actions re-run **succeeded** (27 Nov). M1 acceptance: all six criteria met; see `docs/decisions.md`.
