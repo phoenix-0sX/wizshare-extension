@@ -72,13 +72,13 @@ only inside the click handler, which is the path Firefox is documented to accept
 
 ## Other uncertainties
 
-| #                                                                                 | Status                                                                                                                                                    |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| U4 manifest keys via WXT (`gecko.id`, min version, `data_collection_permissions`) | **Confirmed**: emitted correctly, Firefox-only                                                                                                            |
-| U5 Tailwind v4 with WXT 0.21.5                                                    | **Confirmed**: tokens and utilities present in built CSS                                                                                                  |
-| U6 versions                                                                       | wxt 0.21.5, vite 8.3.8, react 19.3.1, tailwindcss 4.3.5, vitest 5.1.0, **typescript 6.0.3, eslint 9.39.5 (pinned, see decisions)**                        |
-| U7/U8 WhatsApp link base and length cap                                           | M2-4                                                                                                                                                      |
-| U11 popup size/scroll                                                             | **Finding (F3):** the 360px popup cannot display the ~100k-character selection in full. M2 needs a scrollable or truncated preview plus a character count |
+| #                                                                                 | Status                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U4 manifest keys via WXT (`gecko.id`, min version, `data_collection_permissions`) | **Confirmed**: emitted correctly, Firefox-only                                                                                                                                                                                                                                                        |
+| U5 Tailwind v4 with WXT 0.21.5                                                    | **Confirmed**: tokens and utilities present in built CSS                                                                                                                                                                                                                                              |
+| U6 versions                                                                       | wxt 0.21.5, vite 8.3.8, react 19.3.1, tailwindcss 4.3.5, vitest 5.1.0, **typescript 6.0.3, eslint 9.39.5 (pinned, see decisions)**                                                                                                                                                                    |
+| U7/U8 WhatsApp link base and length cap                                           | M2-4                                                                                                                                                                                                                                                                                                  |
+| U11 popup size/scroll                                                             | **Finding (F3, corrected 27 Nov):** a scrollbar appears for the ~100k-character selection on both Firefox and Chromium (an earlier report that Firefox could not show it all was a misunderstanding). M2 should still set an explicit max height and a character count so both browsers look the same |
 
 ## Firefox manual procedure (please run and fill in)
 
@@ -119,16 +119,14 @@ popup shows.
 
 ## Firefox results (reported by Lanja, 25 Nov 2026; Firefox 128.0 and 160.0.1 on Manjaro)
 
-| Test | 128.0                                                                                                                                                               | 160.0.1                                                         |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| F1   | **Pass**: real menu click opens the popup with text, source and "Captured from context-menu"                                                                        | **Pass**                                                        |
-| F2   | **Pass**: click then paste identical; without activation `NotAllowedError: Clipboard write was blocked due to lack of user activation.`                             | **Pass**: same results                                          |
-| F3   | Not reported                                                                                                                                                        | **Pass** for all fixtures except the display of `#long` (below) |
-| F4   | Loads with one **warning**: `Reading manifest: Warning processing browser_specific_settings.gecko.data_collection_permissions: An unexpected property was found...` | Loads without errors; `web-ext lint` below                      |
+| Test | 128.0                                                                                                                                                               | 160.0.1                                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| F1   | **Pass**: real menu click opens the popup with text, source and "Captured from context-menu"                                                                        | **Pass**                                                                                                            |
+| F2   | **Pass**: click then paste identical; without activation `NotAllowedError: Clipboard write was blocked due to lack of user activation.`                             | **Pass**: same results                                                                                              |
+| F3   | **Pass** (reported 26 Nov, summary)                                                                                                                                 | **Pass** for all fixtures; the long text was captured in full (reported 26 Nov); the popup cannot display all of it |
+| F4   | Loads with one **warning**: `Reading manifest: Warning processing browser_specific_settings.gecko.data_collection_permissions: An unexpected property was found...` | Loads without errors; `web-ext lint` below                                                                          |
 
-- **F3 details.** Per-row results were summarised as "pass", not itemised. The popup cannot show the `#long`
-  selection in full because it is too small (U11). Whether the **full text was captured** (not just displayed) was
-  not checked. A deliberate partial Arabic selection in `#rtl` started mid-word, which is expected.
+- **F3 details.** Reported in summary form ("all study cases pass"), not itemised per fixture. On 26 Nov Lanja re-ran F3 on Firefox 128.0, 160.0.1 and Chromium 158.0.8127.36 and reported all cases passing, including that the full long text was **captured**. On both browsers the popup shows a scrollbar for it (corrected 27 Nov; U11). A deliberate partial Arabic selection in `#rtl` started mid-word, which is expected.
 - **F4: `web-ext lint` on `.output/firefox-mv3`:** 0 errors, 0 notices, 4 warnings.
   - `KEY_FIREFOX_UNSUPPORTED_BY_MIN_VERSION` and `KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION`:
     `data_collection_permissions` was introduced in Firefox 140 (desktop) and 142 (Android), so it is unsupported at
@@ -136,8 +134,7 @@ popup shows.
   - `UNSAFE_VAR_ASSIGNMENT` (x2) in `chunks/popup-*.js`: `innerHTML` assignments inside react-dom itself
     (`dangerouslySetInnerHTML` handling and a `<script>` creation trick). WizShare source has no `innerHTML` use and
     ESLint forbids `dangerouslySetInnerHTML`. Expected for React; harmless.
-- **Not done / still unverified:** AMO validation upload and ID acceptance; F3 on 128.0; Firefox 129 to 148 (only
-  128.0 and 160.0.1 were tested); Firefox for Android; Chromium with a real (non-simulated) menu click.
+- **Not done / still unverified:** AMO validation upload and ID acceptance (deferred until publishing); Firefox 129 to 148 and Firefox for Android (no way to test them); itemised per-fixture F3 results; `pnpm dev` / `pnpm dev:firefox` (in progress).
 
 ## Chromium results (reported by Lanja, 26 Nov 2026; Chromium 159.0.8154.6)
 
@@ -147,13 +144,14 @@ popup shows.
   `contentDocument` null). Permissions loaded: activeTab, contextMenus, storage, scripting; no host permissions.
 - **Real menu click (manual) on Chromium:** F1 to F4 give the same outcomes as Firefox, with two differences:
   1. **Line breaks and list structure are lost.** The text delivered by the real context menu
-     (`info.selectionText`) comes back flattened on Chromium, while Firefox keeps newlines. The harness read
+     (`info.selectionText`) loses its line breaks on Chromium, while Firefox keeps them (corrected 27 Nov). The harness read
      `getSelection().toString()` on the page, which does keep `\n` (for example `First item\nSecond item\nThird item`),
      so page-side reading preserves what the menu path loses. M2 should read the selection from the page with
      `scripting.executeScript` (allowed by `activeTab` after a menu click) for the right frame, and use
      `selectionText` only as the immediate/fallback value. Not yet tested.
-  2. A **scrollbar appears** in the popup for very long selections on Chromium. Firefox did not scroll (text cut
-     off). M2 should set an explicit max height with `overflow-y: auto` so both behave the same, plus a character count.
+  2. A **scrollbar appears** in the popup for very long selections. Lanja later corrected that Firefox also shows a
+     scrollbar. M2 should still set an explicit max height with `overflow-y: auto` and a character count so both
+     behave the same.
 
 ## Decisions from the spikes
 
@@ -163,3 +161,28 @@ popup shows.
 | B     | Context-menu path starts from `info.selectionText`. Toolbar path reads the page with `scripting.executeScript` (`allFrames`): value range first, then `getSelection().toString()`. | Adopted for M2 planning. U12 (cross-origin iframes with `activeTab`) is still open.    |
 | B     | **Proposal, not decided:** on Chromium `selectionText` loses line breaks, so also read the selection from the clicked frame after the menu click and upgrade the capture.          | Needs Lanja's approval in the M2 plan, then a test.                                    |
 | C     | Copy only with `navigator.clipboard.writeText()` inside the click handler. No `clipboardWrite` permission, no `execCommand`.                                                       | Adopted. Manual pass on Firefox 128.0 and 160.0.1; automated pass on Chromium 153/159. |
+
+## Update 26 to 27 Nov 2026 (reported by Lanja)
+
+- Manual Chromium version: **158.0.8127.36 (Official Build), Arch Linux x86_64**.
+- M1-4 (toolbar empty state) and M1-5 (no menu item without a selection) were performed and reported OK; the
+  browser(s) were not itemised.
+- F3 gaps closed as described above. The Chromium line-break loss in `selectionText` and the scrollbar for long
+  text remain as observations for M2.
+- First GitHub Actions run failed at the last step: `actions/upload-artifact@v4` found no files for
+  `.output/*.zip`. All earlier steps passed (format, lint, typecheck, tests, both builds, manifests, zip,
+  reproducibility check). Likely cause (not yet confirmed by a re-run): upload-artifact v4 skips hidden paths by
+  default and `.output` is hidden. Fix applied: `include-hidden-files: true`. The `punycode` deprecation message is
+  a harmless Node warning.
+
+## Update 27 Nov 2026 (reported by Lanja)
+
+- `pnpm dev` and `pnpm dev:firefox` both run well, on Chromium and on Firefox (manual).
+- **Selection format, both browsers (F3 observation):** neither browser captures the selection's structure or style.
+  Selecting a list gives plain text without list markers or list type. Firefox keeps the **line breaks** between
+  items; Chromium keeps **neither the line breaks nor the structure** in `info.selectionText`. WizShare's M2 scope is
+  plain text, so loss of structure is expected; the Chromium line-break loss is the real gap (see the proposal in
+  "Decisions from the spikes"). Rich formatting would be a later format recipe.
+- Correction: Firefox also shows a scrollbar for very long selections (the earlier "cut off" report was a
+  misunderstanding).
+- GitHub Actions re-run is in progress.

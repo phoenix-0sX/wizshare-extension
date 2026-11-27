@@ -37,4 +37,5 @@ jobs:
         with:
           name: firefox-zips
           path: .output/*.zip
+          include-hidden-files: true # .output is a hidden folder; v4 skips hidden paths by default
           if-no-files-found: error
