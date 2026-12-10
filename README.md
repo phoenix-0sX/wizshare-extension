@@ -3,7 +3,8 @@
 Your magic shortcut for sharing. A browser extension (WXT + React + TypeScript + Tailwind v4) that captures
 content from any webpage and shares it in the format and destination the user chooses.
 
-Status: **M1 (walking skeleton + spikes) complete; M2 (text slice) not started.**
+Status: **M1 complete. M2 (text slice) in progress:** M2-0 tooling and the pure core (M2-1 to M2-3) are done and awaiting review;
+M2-0 manual results (gate G1) are pending. See `docs/m2-plan.md`, `docs/m2-decisions.md` (EN) and the `.fr.md` versions.
 
 ## Requirements
 
@@ -26,8 +27,8 @@ Status: **M1 (walking skeleton + spikes) complete; M2 (text slice) not started.*
 ```
 entrypoints/   background.ts, popup/ (React), spike/ (dev-only, see below)
 lib/model/     PURE: types (Capture, ...), URL helpers
-lib/formats/   PURE: (M2) format recipes
-lib/share/     PURE: (M2) destination descriptors, resolver, adapters
+lib/formats/   PURE: format recipes (text with source, text only, source link)
+lib/share/     PURE: destination descriptors (data), URL builder, compatibility resolver
 lib/platform/  browser-facing code (storage hand-off, executors, collectors)
 components/    (M2) React components
 docs/          decisions.md, spikes.md, manual-test-matrix.md, test-pages/
