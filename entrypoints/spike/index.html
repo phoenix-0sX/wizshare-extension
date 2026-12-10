@@ -4,12 +4,111 @@
     <meta charset="UTF-8" />
     <meta name="manifest.type" content="unlisted" />
     <title>WizShare spike harness</title>
+    <style>
+      body {
+        font:
+          14px system-ui,
+          sans-serif;
+        margin: 16px;
+        max-width: 960px;
+      }
+      pre {
+        background: #f3f8fe;
+        padding: 8px;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      section {
+        border-top: 1px solid #ccc;
+        margin-top: 16px;
+        padding-top: 8px;
+      }
+      button {
+        margin: 2px;
+      }
+    </style>
   </head>
   <body>
     <h1>Spike harness (dev only)</h1>
-    <button id="copy" type="button">writeText</button>
-    <pre id="result"></pre>
-    <textarea id="paste" rows="3" cols="40" aria-label="paste target"></textarea>
+
+    <section>
+      <h2>Spike C: clipboard</h2>
+      <button id="copy" type="button">writeText</button>
+      <pre id="result"></pre>
+      <textarea id="paste" rows="3" cols="40" aria-label="paste target"></textarea>
+    </section>
+
+    <section>
+      <h2>M2-0 D / U12: selection compare (real context menu)</h2>
+      <p>
+        Select text on a test page, right-click, choose <b>WizShare spike: compare selection</b>.
+        Records appear here. Strings are shown with <code>JSON.stringify</code> so line breaks are
+        visible as <code>\n</code>.
+      </p>
+      <button id="cmp-refresh" type="button">Refresh</button>
+      <button id="cmp-clear" type="button">Clear</button>
+      <button id="cmp-copy" type="button">Copy all as JSON</button>
+      <pre id="cmp-out">(no records)</pre>
+    </section>
+
+    <section>
+      <h2>M2-0 G: platform probes</h2>
+      <button id="probe-run" type="button">Run probes</button>
+      <button id="probe-copy" type="button">Copy as JSON</button>
+      <pre id="probe-out"></pre>
+    </section>
+
+    <section>
+      <h2>M2-0 E: destination openers (each click opens a real tab)</h2>
+      <p>
+        Length ladder: opens the destination with N characters of numbered text ending in
+        <code>END-N</code>. Note the largest N where the composer still shows the END marker.
+        LinkedIn and Facebook URLs are <b>undocumented</b> (see docs/spikes.md); they are here only
+        to observe behaviour.
+      </p>
+      <label
+        >Destination
+        <select id="dest" aria-label="destination">
+          <option value="whatsapp">WhatsApp wa.me/?text=</option>
+          <option value="telegram">Telegram t.me/share/url?url=&amp;text=</option>
+          <option value="linkedin">LinkedIn sharing/share-offsite (undocumented)</option>
+          <option value="facebook">Facebook sharer.php (undocumented)</option>
+        </select>
+      </label>
+      <div id="ladder"></div>
+      <p>
+        <label
+          >Custom text (encoded with encodeURIComponent)
+          <textarea id="custom" rows="3" cols="60">
+Line 1 &amp; ampersand
+Line 2 # hash % percent + plus ? = / "quotes" ✨ 日本語 العربية</textarea>
+        </label>
+        <button id="open-custom" type="button">Open with custom text</button>
+      </p>
+      <pre id="dest-out"></pre>
+    </section>
+
+    <section>
+      <h2>M2-0 E: mailto: opening methods</h2>
+      <button id="mail-tabs" type="button">tabs.create</button>
+      <button id="mail-open" type="button">window.open</button>
+      <button id="mail-anchor" type="button">anchor click (target=_blank)</button>
+      <button id="mail-location" type="button">location.href</button>
+      <button id="mail-ladder" type="button">tabs.create body ladder</button>
+      <pre id="mail-out"></pre>
+    </section>
+
+    <section>
+      <h2>M2-0 F: popup sizing (real toolbar popup)</h2>
+      <p>
+        Press a size, then click the WizShare toolbar button. The popup shows measured sizes. Press
+        <b>Restore</b> when done. Repeat at browser zoom 100%, 150%, 200%.
+      </p>
+      <div id="size-buttons"></div>
+      <button id="size-restore" type="button">Restore normal popup</button>
+      <pre id="size-out"></pre>
+    </section>
+
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

@@ -186,3 +186,106 @@ popup shows.
 - Correction: Firefox also shows a scrollbar for very long selections (the earlier "cut off" report was a
   misunderstanding).
 - GitHub Actions re-run **succeeded** (27 Nov). M1 acceptance: all six criteria met; see `docs/decisions.md`.
+
+---
+
+# M2-0 verification spikes (9 Dec 2026)
+
+French version: `docs/spikes.fr.md`.
+
+**Evidence key.** **Documentation** = read in an official page this session (page and retrieval noted).
+**Automated** = run by a script. **Manual** = needs Lanja in a real browser. **Not performed** = nothing was run.
+A manual test is **never** marked passed until Lanja reports it.
+
+**Environment of the automated runs:** Chromium 153.0.8010.12, headless, Linux sandbox, extension built with
+`WXT_SPIKE=1`. Firefox cannot run in the sandbox. The repo's Playwright (1.65.1) expects a Chromium revision that
+is not installed there, so the probes were run through the sandbox's preinstalled Playwright; `spikes/run-m2-probes.mjs`
+holds the same logic but was **not executed** with the repo's Playwright.
+
+## Tooling added (dev only, compiled in only with `WXT_SPIKE=1`)
+
+| Piece                                                                                      | Purpose                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Context-menu item **"WizShare spike: compare selection"** (`entrypoints/spike/compare.ts`) | On a real menu click, records `info.selectionText`, `info.frameId`, `info.frameUrl`, plus a page-side read of the clicked frame and of all frames (value range and `getSelection()`), with timings and errors. Shown on the spike page. No captured text goes to the console. |
+| Spike page sections (`entrypoints/spike/`)                                                 | Compare log with `\n` made visible; platform probes; destination length ladder; `mailto:` opening methods; popup-size buttons.                                                                                                                                                |
+| Spike popup (`entrypoints/spike-popup/`)                                                   | Real toolbar popup of a requested size (via `action.setPopup`, no new permission) that prints measured sizes.                                                                                                                                                                 |
+| Guards                                                                                     | `wxt.config.ts` removes every `spike*` entrypoint from normal builds; `verify-manifest.mjs` fails if `spike.html` or `spike-popup.html` leaks. Checked: production builds contain no "spike" string.                                                                          |
+
+## Findings by item
+
+### D. `selectionText` versus page-side read (line breaks)
+
+- **Automated:** impossible. Playwright cannot drive a native context menu, so `info.selectionText` cannot be measured. (The M1 page-side results still stand: `getSelection().toString()` keeps `\n`.)
+- **Manual:** procedure MD-1 to MD-4 below. **Not performed.**
+- **Documentation:** Chrome's `OnClickData` page lists `frameId`, `frameUrl`, `selectionText` and does not say whether line breaks are kept. Firefox's page could not be fetched this session.
+
+### U12. Cross-origin iframes with `activeTab`
+
+- **Documentation (MDN, activeTab):** `activeTab` gives scripting access to the top-level page and **same-origin** frames; cross-origin iframes need host permissions; Firefox MV2 allowed it but MV3 dropped it. A context-menu click grants `activeTab`.
+- **Chromium behaviour:** **Not verified.** Manual MD-5 and MD-6.
+- **Consequence if confirmed:** documented limitation (toolbar path cannot read cross-origin frames; menu path keeps `selectionText`). No permission change proposed.
+
+### E. Destinations
+
+| Destination       | Official documentation found                                                                                                                                                                                       | Evidence level                                                                     | Limit evidence                                           | Status for M2                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Copy              | n/a (`navigator.clipboard.writeText`)                                                                                                                                                                              | **Verified** manually in M1 (F2, Firefox 128 and 160.0.1) and automated (Chromium) | none needed                                              | **Include**                                                                                                                 |
+| WhatsApp          | FAQ "How to use click to chat": `https://wa.me/?text=<urlencoded>`                                                                                                                                                 | Documentation                                                                      | **No documented length limit.** Real limit: not measured | **Candidate**: real composer test and length ladder needed (E-1)                                                            |
+| Telegram          | `core.telegram.org` deep links and sharing button pages: `https://t.me/share/url?url=…&text=…`; **`url` required**, `text` optional, both URL-encoded; no length limit stated (retrieved copies dated 27 Oct 2026) | Documentation                                                                      | None documented. Real limit: not measured                | **Candidate**: E-2. Because `url` is required, a text-only share has no valid Telegram form                                 |
+| Email (`mailto:`) | RFC 6068: body line breaks **must** be `%0D%0A`; `?`, `=`, `&` escaped when not delimiters; `%` as `%25`; recipient optional in the grammar; **no length limit stated**                                            | Documentation (standard). Browser/OS handling is not covered by the RFC            | None. Real limits vary                                   | **Candidate**: E-5 to E-7                                                                                                   |
+| LinkedIn          | **No official documentation of a share-by-URL link was found.** The official Share Plugin page documents only a JavaScript plugin (`data-url`)                                                                     | **Undocumented**                                                                   | n/a                                                      | **Not verified. Recommend excluding from M2** unless you decide to accept an undocumented URL after E-3                     |
+| Facebook          | The official Share Dialog documents `facebook.com/dialog/share` with a **required `app_id`** (needs a registered Facebook app); `sharer.php` is **not** on that page                                               | Documented route needs an app; the simple URL is undocumented                      | n/a                                                      | **Not verified. Recommend excluding from M2** (your rule: remove if too complex or unreliable). E-4 only observes behaviour |
+
+**Proposed G1 decisions (yours to make):** ship Copy; ship WhatsApp, Telegram and Email only if their manual tests pass; exclude LinkedIn and Facebook from the M2 release (kept as data-only descriptors marked `unverified`, not offered in the UI). The resolver and descriptors stay data-driven, so adding them later needs no redesign.
+
+**Limits.** Until E-1 to E-7 are performed, **no destination has a verified maximum length.** The plan's rule stays: no verified cap means a conservative cap is set from your ladder results; until then the descriptor carries no cap and the shipped build must not rely on one.
+
+### F. Popup size and zoom
+
+- **Documentation:** 800 × 600 CSS px maximum in Firefox (MDN, fetched); Chromium 800 × 600 maximum (secondary source: extension.js.org).
+- **Automated:** the spike popup page loads in a Chromium tab, but a tab says nothing about popup limits. **Not performed** as a real popup.
+- **Manual:** F-1 to F-3. **Not performed.**
+
+### G. Platform APIs
+
+| Probe                                              | Chromium 153 (automated)                                                | Firefox 128                         | Firefox latest   |
+| -------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------- | ---------------- |
+| `Intl.Segmenter`                                   | present                                                                 | **Not verified** (manual G-1)       | **Not verified** |
+| `String.prototype.toWellFormed`                    | present; `a\uD83Db` becomes `a%EF%BF%BDb`                               | **Not verified**                    | **Not verified** |
+| `encodeURIComponent` on a lone surrogate           | **throws `URIError`** (also in Node 22). Confirms risk X-9              | **Not verified**                    | **Not verified** |
+| `navigator.locks` (Web Locks) in an extension page | present (not planned for use)                                           | **Not verified**                    | **Not verified** |
+| `storage.session` quota                            | 10,485,760 bytes                                                        | **Not verified**                    | **Not verified** |
+| `info.frameId` on menu click                       | n/a here                                                                | **Not verified** (recorded by MD-1) | **Not verified** |
+| Effective permissions                              | exactly `activeTab`, `contextMenus`, `storage`, `scripting`; no origins | n/a                                 | n/a              |
+
+Probe-writing lesson (kept on purpose): a first run reported "no throw" for the lone-surrogate test because the bundler rewrote the literal and the minifier dropped the unused call. The corrected probe builds the string at run time and uses the result.
+
+## Manual tests that need Lanja
+
+Setup: `WXT_SPIKE=1 pnpm exec wxt build` (Chromium) or `WXT_SPIKE=1 pnpm exec wxt build -b firefox`, load the unpacked or temporary extension, open `spike.html` from the extension page URL, and serve the fixtures: `cd docs/test-pages && python3 -m http.server 8801` and a second one on port 8802; open `http://127.0.0.1:8801/index.html?xo=http://127.0.0.1:8802/iframe.html`. Test **Firefox 128**, **Firefox latest** and **Chromium latest**. Rebuild without `WXT_SPIKE` for normal use.
+
+| ID   | What to do                                                                                                  | What to report                                                                                                                                                              |
+| ---- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MD-1 | Select `#multi` (list), right-click, **WizShare spike: compare selection**. Read the record on `spike.html` | Does `menu.selectionText` contain `\n`? Does `clickedFrame.results[0].selection` contain `\n`? The `verdict` block. Is `menu.frameId` present (Firefox 128 especially)?     |
+| MD-2 | Repeat on `#plain`, `#unicode`, `#rtl` (partial selection), `#long`                                         | Verdict for each; time in ms for the long text                                                                                                                              |
+| MD-3 | Repeat inside `#input-text` (partial), `#textarea` (two lines), `#input-email`, `#editable`, `#shadow-p`    | `range` versus `selection` versus menu text                                                                                                                                 |
+| MD-4 | Repeat on a `<pre>` and a `<br>` multi-line paragraph (add a small page if needed)                          | Same fields                                                                                                                                                                 |
+| MD-5 | Select text in the **same-origin** iframe, run the menu item                                                | `clickedFrame` result or error; `allFrames` entries                                                                                                                         |
+| MD-6 | Select text in the **cross-origin** iframe (port 8802), run the menu item                                   | `clickedFrame` error text; which frames appear in `allFrames`; does the menu text still arrive?                                                                             |
+| G-1  | Press **Run probes** on `spike.html`                                                                        | The whole JSON, per browser and version                                                                                                                                     |
+| E-1  | WhatsApp ladder, then Custom text                                                                           | Largest length whose composer still shows the final `END-N`; what happens beyond (error, silent cut, blank); how `& # % + ?`, emoji, line breaks arrive. Are you signed in? |
+| E-2  | Telegram ladder and Custom text                                                                             | Same; also does the composer require choosing a chat                                                                                                                        |
+| E-3  | LinkedIn (undocumented): open                                                                               | Does a composer open with the link? Anything else?                                                                                                                          |
+| E-4  | Facebook (undocumented): open                                                                               | Same                                                                                                                                                                        |
+| E-5  | `mailto:` with each of the four opening methods                                                             | Which methods open your mail app or webmail; any blank tab left behind; does the extension page stay open; Chromium and Firefox                                             |
+| E-6  | `mailto:` Custom body check: subject `Example title ✨`, body with `&`, `#`, `%`, `+`, line breaks          | Is the body exact? Line breaks preserved?                                                                                                                                   |
+| E-7  | `mailto:` body ladder                                                                                       | Largest body that still opens with the end intact                                                                                                                           |
+| F-1  | Press `360x560`, click the toolbar button; note the printed values                                          | Popup shows the whole box? any outer scrollbar? printed numbers                                                                                                             |
+| F-2  | Same for `360x600`, `360x700`, `360x900`                                                                    | Where the browser stops growing or adds a scrollbar                                                                                                                         |
+| F-3  | Repeat F-1/F-2 at browser zoom 150% and 200%                                                                | Same; does the usable height shrink in CSS pixels?                                                                                                                          |
+
+When done press **Restore normal popup**. Please send the results as text; I will fill the tables above and mark each test only as reported.
+
+## G1 status
+
+M2-0 tooling is complete. **No manual test has been performed, so D, U12, E (all real-composer and limit evidence), F and the Firefox column of G remain open.** Waiting for your results and for your decision on LinkedIn and Facebook.
