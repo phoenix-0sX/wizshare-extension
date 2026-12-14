@@ -8,3 +8,9 @@ export function isShareableUrl(value: string | undefined | null): value is strin
     return false;
   }
 }
+
+/** Host name of a shareable URL (used as a title fallback), or undefined. */
+export function hostOf(value: string | undefined | null): string | undefined {
+  if (!isShareableUrl(value)) return undefined;
+  return new URL(value).hostname || undefined;
+}

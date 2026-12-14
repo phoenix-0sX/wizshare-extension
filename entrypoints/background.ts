@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import type { Browser } from 'wxt/browser';
 import { savePending } from '@/lib/platform/pending';
+import { runCompare, SPIKE_MENU_ID } from './spike/compare';
 
 const MENU_ID = 'wizshare-share-selection';
 
@@ -36,11 +37,22 @@ export default defineBackground(() => {
         title: 'Share selection with WizShare',
         contexts: ['selection'],
       });
+      // M2-0 spike menu item, compiled out unless the build sets WXT_SPIKE=1.
+      if (import.meta.env.WXT_SPIKE === '1') {
+        browser.contextMenus.create({
+          id: SPIKE_MENU_ID,
+          title: 'WizShare spike: compare selection',
+          contexts: ['selection'],
+        });
+      }
     });
   });
 
   browser.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId === MENU_ID) handleMenuClick(info, tab);
+    if (import.meta.env.WXT_SPIKE === '1' && info.menuItemId === SPIKE_MENU_ID) {
+      void runCompare(info, tab);
+    }
   });
 
   // Spike-only test hook, compiled out unless the build sets WXT_SPIKE=1.

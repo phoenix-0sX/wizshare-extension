@@ -13,11 +13,11 @@ export default defineConfig({
     excludeSources: ['spikes/out/**', 'spikes/out'],
   },
   hooks: {
-    // The spike harness page ships only in builds made with WXT_SPIKE=1.
+    // The spike harness pages (spike, spike-popup) ship only in builds made with WXT_SPIKE=1.
     'entrypoints:resolved': (_wxt, entrypoints) => {
       if (process.env.WXT_SPIKE === '1') return;
       for (let i = entrypoints.length - 1; i >= 0; i--) {
-        if (entrypoints[i]?.name === 'spike') entrypoints.splice(i, 1);
+        if (entrypoints[i]?.name?.startsWith('spike')) entrypoints.splice(i, 1);
       }
     },
   },

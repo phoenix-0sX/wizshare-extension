@@ -25,8 +25,9 @@ for (const target of ['chrome-mv3', 'firefox-mv3']) {
   if (m.host_permissions?.length || m.optional_host_permissions?.length)
     fail(`${target}: host permissions present`);
   if (m.content_scripts?.length) fail(`${target}: static content_scripts present`);
-  if (fs.existsSync(`.output/${target}/spike.html`))
-    fail(`${target}: spike page leaked into production build`);
+  for (const page of ['spike.html', 'spike-popup.html'])
+    if (fs.existsSync(`.output/${target}/${page}`))
+      fail(`${target}: ${page} leaked into production build`);
   if (target === 'firefox-mv3') {
     const g = m.browser_specific_settings?.gecko ?? {};
     if (g.id !== 'wizshare@lanja.dev') fail(`firefox: gecko.id is ${g.id}`);
